@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İki Boyutlu Eşlik Denetimi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .bit-cell {
+            transition: all 0.2s;
+        }
+        .bit-cell:hover {
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col items-center py-8 px-4">
+
+    <div class="max-w-2xl w-full">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-400 mb-2">İki Boyutlu Eşlik Denetimi</h1>
+            <p class="text-slate-400">Aşağıdaki matriste tek bir bit hatası vardır. <br>Çift eşlik (Even Parity) kuralına uymayan satır ve sütunu bularak hatalı biti tespit edin.</p>
+        </div>
+
+        <div class="bg-slate-800 p-6 rounded-xl shadow-xl border border-slate-700 mb-6">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <span class="text-sm text-slate-400">Durum:</span>
+                    <span id="statusText" class="font-medium text-yellow-400 ml-2">Hatalı biti bekleniyor...</span>
+                </div>
+                <button onclick="generateNewPuzzle()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+                        <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+                    </svg>
+                    Yeni Örnek Üret
+                </button>
+            </div>
+
+            <div class="flex flex-col items-center">
+                 <!-- Grid Container -->
+                <div class="relative">
+                    <!-- Column Parity Indicators (Top) -->
+                    <div id="colIndicators" class="grid grid-cols-8 gap-2 mb-2 ml-8" style="width: 350px;">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <div class="flex">
+                        <!-- Row Parity Indicators (Left) -->
+                        <div id="rowIndicators" class="grid grid-rows-8 gap-2 mr-2" style="height: 350px;">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <!-- The Bit Grid -->
+                        <div id="gridContainer" class="grid grid-cols-8 gap-2 p-2 bg-slate-900 rounded-lg" style="width: 350px; height: 350px;">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+             <div class="mt-6 text-center">
+                <button id="checkButton" onclick="showParityCheck()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+                    Denetimi Çalıştır (İpucu)
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-slate-800 p-4 rounded-lg border border-slate-700 text-sm text-slate-300">
+            <h3 class="font-bold text-white mb-2">Nasıl Çözülür?</h3>
+            <ul class="list-disc list-inside space-y-1">
+                <li>Her satırdaki 1'leri sayın. Toplam <strong>çift</strong> olmalıdır.</li>
+                <li>Her sütundaki 1'leri sayın. Toplam <strong>çift</strong> olmalıdır.</li>
+                <li>Eğer bir satır veya sütundaki 1'lerin sayısı <strong>tek</strong> ise, orada hata vardır.</li>
+                <li>Hatalı satır ve hatalı sütunun kesiştiği bit, hatalı bittir.</li>
+                <li>Yardım almak için "Denetimi Çalıştır" butonuna basarak hangi satır/sütunların hatalı olduğunu görebilirsiniz.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const GRID_SIZE = 8; // 7 data + 1 parity
+        let currentGrid = [];
+        let errorPosition = { r: 0, c: 0 };
+        let isSolved = false;
+        let checksVisible = false;
+
+        function generateGrid() {
+            let grid = Array(GRID_SIZE).fill(0).map(() => Array(GRID_SIZE).fill(0));
+
+            // 1. Fill data bits (7x7)
+            for (let r = 0; r < GRID_SIZE - 1; r++) {
+                for (let c = 0; c < GRID_SIZE - 1; c++) {
+                    grid[r][c] = Math.random() > 0.5 ? 1 : 0;
+                }
+            }
+
+            // 2. Calculate Row Parity Bits (Last column)
+            for (let r = 0; r < GRID_SIZE - 1; r++) {
+                let rowSum = 0;
+                for (let c = 0; c < GRID_SIZE - 1; c++) {
+                    rowSum += grid[r][c];
+                }
+                grid[r][GRID_SIZE - 1] = (rowSum % 2 === 0) ? 0 : 1;
+            }
+
+            // 3. Calculate Column Parity Bits (Last row)
+            for (let c = 0; c < GRID_SIZE; c++) {
+                let colSum = 0;
+                for (let r = 0; r < GRID_SIZE - 1; r++) {
+                    colSum += grid[r][c];
+                }
+                grid[GRID_SIZE - 1][c] = (colSum % 2 === 0) ? 0 : 1;
+            }
+
+            return grid;
+        }
+
+        function injectError(grid) {
+            const r = Math.floor(Math.random() * GRID_SIZE);
+            const c = Math.floor(Math.random() * GRID_SIZE);
+            grid[r][c] = grid[r][c] === 0 ? 1 : 0;
+            return { r, c };
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('gridContainer');
+            container.innerHTML = '';
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = document.createElement('button');
+                    // Differentiate parity bits visually slightly
+                    const isParityBit = (r === GRID_SIZE - 1) || (c === GRID_SIZE - 1);
+                    let baseClasses = "bit-cell w-full h-full flex items-center justify-center font-mono text-lg rounded cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400 ";
+                    
+                    if (isParityBit) {
+                        baseClasses += "bg-slate-700 text-blue-200 font-bold";
+                    } else {
+                        baseClasses += "bg-slate-600 text-white";
+                    }
+
+                    cell.className = baseClasses;
+                    cell.textContent = currentGrid[r][c];
+                    cell.dataset.r = r;
+                    cell.dataset.c = c;
+                    cell.onclick = () => handleCellClick(r, c, cell);
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        function resetIndicators() {
+            document.getElementById('rowIndicators').innerHTML = '';
+            document.getElementById('colIndicators').innerHTML = '';
+            checksVisible = false;
+            document.getElementById('checkButton').style.display = 'inline-block';
+        }
+
+        function showParityCheck() {
+            if (checksVisible) return;
+            checksVisible = true;
+            document.getElementById('checkButton').style.display = 'none';
+
+            const rowContainer = document.getElementById('rowIndicators');
+            const colContainer = document.getElementById('colIndicators');
+
+            // Check Rows
+            for (let r = 0; r < GRID_SIZE; r++) {
+                let sum = 0;
+                for (let c = 0; c < GRID_SIZE; c++) sum += currentGrid[r][c];
+                const isEven = sum % 2 === 0;
+                
+                const indicator = document.createElement('div');
+                indicator.className = `flex items-center justify-center rounded font-bold ${isEven ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'}`;
+                indicator.innerHTML = isEven ? '✓' : '!';
+                rowContainer.appendChild(indicator);
+            }
+
+            // Check Cols
+            for (let c = 0; c < GRID_SIZE; c++) {
+                let sum = 0;
+                for (let r = 0; r < GRID_SIZE; r++) sum += currentGrid[r][c];
+                const isEven = sum % 2 === 0;
+
+                const indicator = document.createElement('div');
+                indicator.className = `flex items-center justify-center rounded font-bold ${isEven ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'}`;
+                indicator.innerHTML = isEven ? '✓' : '!';
+                colContainer.appendChild(indicator);
+            }
+        }
+
+        function handleCellClick(r, c, element) {
+            if (isSolved) return;
+
+            const statusText = document.getElementById('statusText');
+
+            if (r === errorPosition.r && c === errorPosition.c) {
+                isSolved = true;
+                element.classList.remove('bg-slate-600', 'bg-slate-700');
+                element.classList.add('bg-green-500', 'text-white', 'ring-4', 'ring-green-300');
+                statusText.textContent = "TEBRİKLER! Hatalı biti buldunuz.";
+                statusText.className = "font-medium text-green-400 ml-2";
+                
+                // Auto show indicators if they weren't shown
+                if (!checksVisible) showParityCheck();
+
+            } else {
+                element.classList.add('animate-pulse', 'bg-red-500/50');
+                setTimeout(() => {
+                     // Reset class based on if it was a parity bit or regular bit
+                    const isParityBit = (r === GRID_SIZE - 1) || (c === GRID_SIZE - 1);
+                    element.className = `bit-cell w-full h-full flex items-center justify-center font-mono text-lg rounded cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400 ${isParityBit ? 'bg-slate-700 text-blue-200 font-bold' : 'bg-slate-600 text-white'}`;
+                }, 500);
+                statusText.textContent = "Yanlış bit. Tekrar deneyin.";
+                statusText.className = "font-medium text-red-400 ml-2";
+            }
+        }
+
+        function generateNewPuzzle() {
+            isSolved = false;
+            currentGrid = generateGrid();
+            errorPosition = injectError(currentGrid);
+            resetIndicators();
+            renderGrid();
+            const statusText = document.getElementById('statusText');
+            statusText.textContent = "Hatalı bit bekleniyor...";
+            statusText.className = "font-medium text-yellow-400 ml-2";
+        }
+
+        // Initial load
+        generateNewPuzzle();
+
+    </script>
+</body>
+</html>
